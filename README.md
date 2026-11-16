@@ -10,7 +10,7 @@ A coding agent harness — wiring an LLM to a set of tools so it can read, write
 - [x] Build basic agent tools
 - [x] Agent UI
 - [x] Persistent agent loop
-- [ ] Skill discovery
+- [x] Skill discovery
 - [ ] Prompts
 - [ ] Todos
 - [ ] More tools
