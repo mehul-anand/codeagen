@@ -1,13 +1,19 @@
 from openai import OpenAI
 
 from config import BASE_URL, API_KEY, MODEL
+from skills import skills_prompt
 from tools import TOOL_SCHEMAS, TOOLS
 
 client = OpenAI(base_url=BASE_URL, api_key=API_KEY)
 
-SYSTEM_PROMPT = """
+SYSTEM_PROMPT = f"""
 You are a coding agent.
 Your job is to code. Always code.
+
+You have skills available. Each skill is a set of instructions for a task.
+If a skill matches the user's request, call read_skill with its name and follow it.
+
+{skills_prompt()}
 """
 
 
