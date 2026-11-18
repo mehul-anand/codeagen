@@ -1,7 +1,12 @@
 import json
 import subprocess
 
+from openai import OpenAI
+
+from config import API_KEY, BASE_URL, MODEL
 from skills import read_skill
+
+_client = OpenAI(base_url=BASE_URL, api_key=API_KEY)
 
 
 def bash(command: str) -> str:
@@ -22,6 +27,64 @@ def read_file(path: str) -> str:
     """Read a file and return its contents."""
     with open(path) as f:
         return f.read()
+
+
+def write_file(path: str, content: str) -> str:
+    """Create a file, or overwrite it if it already exists."""
+    with open(path, "w") as f:
+        f.write(content)
+    return f"Wrote {path}"
+
+
+def str_replace(path, old_str, new_str, allow_multi_edit=False):
+    """Swap exact text in a file. old_str must match exactly once."""
+    with open(path) as f:
+        content = f.read()
+
+    count = content.count(old_str)
+    if count == 0:
+        return f"Error: old_str was not found in {path}"
+    if count > 1 and not allow_multi_edit:
+        return (
+            f"Error: old_str matches {count} times in {path}. "
+            "Add surrounding lines to make it unique, "
+            "or set allow_multi_edit to replace them all."
+        )
+
+    with open(path, "w") as f:
+        f.write(content.replace(old_str, new_str))
+    return f"Replaced {count} match(es) in {path}"
+
+
+def web_search(query: str) -> str:
+    """Search the web and return a text answer with source URLs."""
+    response = _client.responses.create(
+        model=MODEL,
+        tools=[{"type": "web_search", "search_context_size": "medium"}],
+        tool_choice="required",
+        reasoning={"effort": "low"},
+        input=query,
+    )
+
+    answer = response.output_text.strip() or "(no answer)"
+    sources = []
+    seen = set()
+    for item in response.output:
+        for part in getattr(item, "content", []) or []:
+            for annotation in getattr(part, "annotations", []) or []:
+                if getattr(annotation, "type", None) != "url_citation":
+                    continue
+                if annotation.url in seen:
+                    continue
+                seen.add(annotation.url)
+                sources.append((annotation.title, annotation.url))
+
+    if not sources:
+        return answer
+
+    lines = [answer, "", "Sources:"]
+    lines.extend(f"- {title or url} — {url}" for title, url in sources)
+    return "\n".join(lines)
 
 
 def execute(tool_call):
@@ -97,10 +160,71 @@ TOOL_SCHEMAS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "write_file",
+            "description": "Create a file, or overwrite it if it already exists.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "File to write"},
+                    "content": {"type": "string", "description": "The full contents"},
+                },
+                "required": ["path", "content"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "str_replace",
+            "description": (
+                "Replace exact text in a file. old_str must appear exactly once, "
+                "so include surrounding lines if needed."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "File to edit"},
+                    "old_str": {"type": "string", "description": "Exact text to find"},
+                    "new_str": {
+                        "type": "string",
+                        "description": "Text to put in its place",
+                    },
+                    "allow_multi_edit": {
+                        "type": "boolean",
+                        "description": "Replace every match instead of failing",
+                    },
+                },
+                "required": ["path", "old_str", "new_str"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "web_search",
+            "description": (
+                "Read-only web search. Not a browser. Returns a text answer with "
+                "source URLs. Use ego-browser to interact with a site."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "What to search for"}
+                },
+                "required": ["query"],
+            },
+        },
+    },
 ]
 
 TOOLS = {
     "bash": bash,
     "read_file": read_file,
+    "write_file": write_file,
+    "str_replace": str_replace,
     "read_skill": read_skill,
+    "web_search": web_search,
 }
