@@ -1,7 +1,5 @@
-import json
-
 from llm import SYSTEM_PROMPT, call_llm
-from tools import TOOLS
+from tools import execute
 from ui import ui
 
 messages = [{"role": "system", "content": SYSTEM_PROMPT}]
@@ -28,8 +26,7 @@ while True:
             break
 
         for tool_call in message.tool_calls:
-            args = json.loads(tool_call.function.arguments)
-            result = TOOLS[tool_call.function.name](**args)
+            args, result = execute(tool_call)
             ui.tool(tool_call.function.name, args, result)
 
             messages.append(

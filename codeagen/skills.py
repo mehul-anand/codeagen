@@ -2,7 +2,10 @@ from pathlib import Path
 
 import yaml
 
-SKILL_DIRS = [Path.cwd() / ".agents" / "skills", Path.home() / ".agents" / "skills"]
+SKILL_DIRS = [
+    Path.cwd() / ".agents" / "skills",
+    Path.home() / ".agents" / "skills",
+]
 
 
 def find_skills():

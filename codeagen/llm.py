@@ -1,18 +1,19 @@
-from openai import OpenAI
+import os
 
-from config import BASE_URL, API_KEY, MODEL
+from config import API_KEY, BASE_URL, MODEL
+from openai import OpenAI
 from skills import skills_prompt
 from tools import TOOL_SCHEMAS, TOOLS
 
 client = OpenAI(base_url=BASE_URL, api_key=API_KEY)
 
 SYSTEM_PROMPT = f"""
-You are a coding agent.
-Your job is to code. Always code.
-
-You have skills available. Each skill is a set of instructions for a task.
-If a skill matches the user's request, call read_skill with its name and follow it.
-
+You are a coding agent. Your job is to code. Always code.
+Use the bash tool to inspect files.
+Answer back to the user once exploration is done.
+Your current working directory is: {os.getcwd()}
+You have skills available. Each one is a set of instructions for a task.
+If a skill matches what the user wants, call read_skill first and follow it.
 {skills_prompt()}
 """
 
@@ -22,6 +23,7 @@ def call_llm(messages, tools=None):
         model=MODEL,
         messages=messages,
         tools=tools or TOOL_SCHEMAS,
+        reasoning_effort="none",
     )
 
     message = response.choices[0].message

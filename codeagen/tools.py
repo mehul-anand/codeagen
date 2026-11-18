@@ -1,3 +1,4 @@
+import json
 import subprocess
 
 from skills import read_skill
@@ -21,6 +22,27 @@ def read_file(path: str) -> str:
     """Read a file and return its contents."""
     with open(path) as f:
         return f.read()
+
+
+def execute(tool_call):
+    """Run one tool call and return (args, result)."""
+    name = tool_call.function.name
+    try:
+        args = json.loads(tool_call.function.arguments)
+    except json.JSONDecodeError as broken:
+        return {}, f"Error: arguments were not valid JSON ({broken})."
+
+    if name not in TOOLS:
+        return args, f"Error: no tool named '{name}'. Available: {', '.join(TOOLS)}."
+
+    try:
+        return args, TOOLS[name](**args)
+    except TypeError as mismatch:
+        return args, f"Error: wrong arguments for {name} ({mismatch})."
+    except KeyError as missing:
+        return args, f"Error: {name} needs an argument you did not send: {missing}."
+    except Exception as failure:  # noqa: BLE001 - the model gets to see and retry
+        return args, f"Error: {name} failed - {type(failure).__name__}: {failure}"
 
 
 TOOL_SCHEMAS = [
@@ -77,4 +99,8 @@ TOOL_SCHEMAS = [
     },
 ]
 
-TOOLS = {"bash": bash, "read_file": read_file, "read_skill": read_skill}
+TOOLS = {
+    "bash": bash,
+    "read_file": read_file,
+    "read_skill": read_skill,
+}
