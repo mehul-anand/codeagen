@@ -1,4 +1,6 @@
+from context import reminder
 from llm import SYSTEM_PROMPT, call_llm
+from todo import active_form
 from tools import execute
 from ui import ui
 
@@ -13,8 +15,11 @@ while True:
     messages.append({"role": "user", "content": user_input})
 
     while True:
-        with ui.working():
-            message, usage = call_llm(messages)
+        injection = reminder()
+        ui.injection(injection["content"])
+
+        with ui.working(active_form()):
+            message, usage = call_llm(messages + [injection])
 
         messages.append(message.model_dump(exclude_none=True))
         ui.usage(usage)

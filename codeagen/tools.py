@@ -5,6 +5,7 @@ from openai import OpenAI
 
 from config import API_KEY, BASE_URL, MODEL
 from skills import read_skill
+from todo import TODO_SCHEMA, write_todos
 
 _client = OpenAI(base_url=BASE_URL, api_key=API_KEY)
 
@@ -54,6 +55,30 @@ def str_replace(path, old_str, new_str, allow_multi_edit=False):
     with open(path, "w") as f:
         f.write(content.replace(old_str, new_str))
     return f"Replaced {count} match(es) in {path}"
+
+
+def git_status() -> str:
+    """Return the current branch and changed/untracked files."""
+    root = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        text=True,
+    )
+    if root.returncode != 0:
+        return "Error: not a git repository."
+
+    try:
+        result = subprocess.run(
+            ["git", "status", "--short", "--branch"],
+            cwd=root.stdout.strip(),
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except subprocess.TimeoutExpired:
+        return "Timed out while reading git status."
+
+    return (result.stdout + result.stderr).strip() or "(clean)"
 
 
 def web_search(query: str) -> str:
@@ -218,6 +243,22 @@ TOOL_SCHEMAS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "git_status",
+            "description": (
+                "Return the current branch and changed/untracked files. "
+                "Use it to inspect the working tree before editing."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+            },
+        },
+    },
+    TODO_SCHEMA,
 ]
 
 TOOLS = {
@@ -227,4 +268,6 @@ TOOLS = {
     "str_replace": str_replace,
     "read_skill": read_skill,
     "web_search": web_search,
+    "git_status": git_status,
+    "write_todos": write_todos,
 }

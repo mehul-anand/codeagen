@@ -12,5 +12,9 @@ A coding agent harness — wiring an LLM to a set of tools so it can read, write
 - [x] Persistent agent loop
 - [x] Skill discovery
 - [ ] Prompts
-- [ ] Todos
+- [x] Todos
 - [ ] More tools
+- [ ] UI/UX improvement
+- [ ] Sandbox and permissions
+- [ ] Compaction
+- [ ] Subagents
