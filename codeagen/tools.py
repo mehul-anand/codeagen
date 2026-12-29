@@ -232,7 +232,8 @@ TOOL_SCHEMAS = [
             "name": "web_search",
             "description": (
                 "Read-only web search. Not a browser. Returns a text answer with "
-                "source URLs. Use ego-browser to interact with a site."
+                "source URLs. For clicking, form filling, or signing in on a site, "
+                "use a browser skill instead."
             ),
             "parameters": {
                 "type": "object",

@@ -10,10 +10,10 @@ from rich.rule import Rule
 from rich.table import Table
 from rich.text import Text
 
-ACCENT = "#7aa2f7"
+ACCENT = "#FFCA82"
 USER = "#9ece6a"
 TOOL = "#e0af68"
-MUTED = "#565f89"
+MUTED = "#846eee"
 
 MAX_TOOL_OUTPUT_LINES = 12
 
@@ -27,13 +27,11 @@ class UI:
 
     def banner(self, sandbox_name="none"):
         self.console.print()
-        self.console.print(
-            Rule(Text(" coding agent ", style=f"bold {ACCENT}"), style=MUTED)
-        )
+        self.console.print(Rule(Text("codeagen", style=f"bold {ACCENT}"), style=MUTED))
         self.console.print(
             Padding(
                 Text(
-                    f"sandbox: {sandbox_name}  ·  opt-enter for a newline  ·  ctrl-d to exit",
+                    f"sandbox: {sandbox_name}  ·  ctrl-d to exit",
                     style=MUTED,
                 ),
                 (0, 0, 0, 2),
