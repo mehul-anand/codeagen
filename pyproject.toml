@@ -1,14 +1,27 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "codeagen"
 version = "0.1.0"
-description = "Coding Harness"
+description = "A minimal coding agent harness built from scratch"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
-    "dotenv>=0.9.9",
     "openai>=3.46.0",
-    "prompt-toolkit>=3.0.53",
     "python-dotenv>=1.2.4",
     "pyyaml>=6.0.3",
     "rich>=15.0.0",
 ]
+
+[project.scripts]
+codeagen = "agent:main"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["codeagen"]
+
+[tool.hatch.build.targets.wheel.sources]
+"codeagen" = ""
